@@ -4,18 +4,15 @@ App para treinar ideias de **histórias, piadas e negócios** todo dia, em pouco
 
 ## Instalar no Android
 
-O Chrome só instala um app que vem de um endereço `https://`. Por isso a pasta `polvo` precisa estar hospedada em algum lugar. É um site estático, sem build:
+Endereço do app: **https://arturmilk.github.io/polvo/**
 
-- **GitHub Pages:** suba a pasta para um repositório e ative o Pages nas configurações. No plano grátis o repositório precisa ser público.
-- **Netlify Drop:** em `app.netlify.com/drop`, arraste a pasta. Crie a conta grátis para o endereço continuar no ar.
-
-Depois, no celular:
-
-1. Abra o endereço no Chrome.
+1. No celular, abra o endereço no Chrome.
 2. Menu ⋮ → **Instalar app** (em alguns celulares, **Adicionar à tela inicial** → **Instalar**). Escolha instalar, não "criar atalho": só o app instalado entra no Compartilhar.
 3. Abra pelo ícone. Depois da primeira abertura funciona sem internet.
 
 Instalado, o Polvo entra no **Compartilhar** de outros apps (o texto vai direto para o seu banco de ideias), e segurar o ícone mostra atalhos: capturar ideia, desafio do dia e colisor.
+
+O site sai pelo GitHub Pages direto do ramo `main`: cada `git push` atualiza o endereço em um ou dois minutos.
 
 ## Testar no computador
 
@@ -51,6 +48,8 @@ A regra que manda em tudo é **o mergulho**: quanto mais ideias no mesmo exercí
 ## Seus dados
 
 Ficam só no navegador do aparelho. **Limpar os dados do Chrome apaga tudo**, então de vez em quando use **Ajustes → Salvar uma cópia**. Para mudar de celular: instale no novo, passe pelas boas-vindas e use **Ajustes → Restaurar de uma cópia**.
+
+Os outros apps publicados em `arturmilk.github.io` dividem o mesmo armazenamento do navegador. Limpar os dados desse site, ou um "apagar tudo" de um deles, pode levar as ideias junto.
 
 Não há notificações, porque não existe servidor. Em **Ajustes → Criar lembrete diário na agenda** o app abre um evento diário na Google Agenda para você escolher o horário e salvar.
 
