@@ -14,7 +14,7 @@ const precache = () => [...new Set([...read('sw.js').matchAll(/'\.\/([^']*)'/g)]
 
 test('every app file is precached, so the app opens without internet', () => {
   const cached = new Set(precache());
-  const needed = ['index.html', 'manifest.webmanifest', ...walk('css'), ...walk('js'), ...walk('icons')];
+  const needed = ['index.html', 'manifest.webmanifest', ...walk('css'), ...walk('js'), ...walk('icons'), ...walk('ebooks'), ...walk('downloads')];
   assert.deepEqual(needed.filter((file) => !cached.has(file)), []);
 });
 

@@ -25,6 +25,8 @@ const PATHS = {
   crown: '<path d="M4 18 2.500 7.500 8 11l4-7 4 7 5.500-3.500L20 18z"/>',
   search: '<circle cx="11" cy="11" r="6.500"/><path d="m20.500 20.500-4.700-4.700"/>',
   download: '<path d="M12 3v12M7 10.500l5 5 5-5M4 20.500h16"/>',
+  list: '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  book: '<path d="M4 19.500V5.500A2.500 2.500 0 0 1 6.500 3H20v14H6.500A2.500 2.500 0 0 0 4 19.500ZM4 19.500A2.500 2.500 0 0 0 6.500 22H20v-5"/>',
 };
 
 export function icon(name, size = 24) {

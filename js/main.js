@@ -14,6 +14,9 @@ import { homeScreen } from './screens/home.js';
 import { diveScreen, DRAFT_KEY } from './screens/dive.js';
 import { resultsScreen } from './screens/results.js';
 import { workshopScreen } from './screens/workshop.js';
+import { libraryScreen } from './screens/library.js';
+import { readerScreen } from './screens/reader.js';
+import { simulatorScreen } from './screens/simulator.js';
 import { colliderScreen } from './screens/collider.js';
 import { hatsRoomScreen } from './screens/hatsroom.js';
 import { councilScreen } from './screens/council.js';
@@ -45,6 +48,9 @@ const redirect = (to) => {
 const ROUTES = {
   '': { screen: homeScreen, tab: 'mergulho' },
   oficina: { screen: workshopScreen, tab: 'oficina' },
+  biblioteca: { screen: libraryScreen, tab: 'oficina' },
+  ebook: { screen: readerScreen },
+  simulador: { screen: simulatorScreen, tab: 'oficina' },
   colisor: { screen: colliderScreen, tab: 'oficina' },
   sala: { screen: hatsRoomScreen, tab: 'oficina' },
   conselho: { screen: councilScreen, tab: 'oficina' },
@@ -59,14 +65,20 @@ const ROUTES = {
   licao: {
     screen: (c, id) => {
       const lesson = lessonById(id);
-      if (!lesson || !isUnlocked(c.store.get(), id)) return redirect('#/');
+      // a book's "practice" button, or a lesson resumed after being opened that way, may skip the trail's order
+      const allowed = c.openAnyway === id || c.resumeNow === id || isUnlocked(c.store.get(), id);
+      c.openAnyway = null;
+      if (!lesson || !allowed) return redirect('#/');
       const skipIntro = c.introSeen === id;
       c.introSeen = null;
       return diveScreen(c, { ...lesson, skipIntro }, { kind: 'lesson' });
     },
   },
   desafio: { screen: (c) => diveScreen(c, dailyDive(dayKey(), c.store.get().profile.interest), { kind: 'daily' }) },
-  abismo: { screen: (c) => diveScreen(c, abyssDive(Math.random, c.store.get().profile.interest), { kind: 'abyss' }) },
+  // `#/abismo/negocios` draws from that trail; plain `#/abismo` from what the player said they want to create
+  abismo: {
+    screen: (c, trail) => diveScreen(c, abyssDive(Math.random, ['negocios', 'piadas', 'artista'].includes(trail) ? trail : c.store.get().profile.interest), { kind: 'abyss' }),
+  },
   mergulho: { screen: (c) => (c.pendingDive ? diveScreen(c, c.pendingDive, { kind: 'tool' }) : redirect('#/sala')) },
 };
 

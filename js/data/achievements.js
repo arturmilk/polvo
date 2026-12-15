@@ -1,6 +1,8 @@
-import { CURRICULUM } from './curriculum.js';
+import { TRACKS, CURRICULUM } from './curriculum.js';
 
-const zonesDone = (s) => CURRICULUM.filter((z) => z.lessons.every((l) => s.lessons[l.id])).length;
+const complete = (s, zone) => zone.lessons.every((l) => s.lessons[l.id]);
+const zonesDone = (s, zones) => zones.filter((z) => complete(s, z)).length;
+const trackZones = (id) => TRACKS.find((t) => t.id === id).zones;
 const favorites = (s, type) => s.ideas.filter((i) => i.fav && i.type === type).length;
 const totalIdeas = (s) => Object.values(s.days).reduce((n, d) => n + d.ideas, 0);
 
@@ -23,6 +25,12 @@ export const ACHIEVEMENTS = [
   { id: 'antena', name: 'Antena ligada', about: '20 ideias capturadas na hora', test: (s) => s.counters.captures >= 20 },
   { id: 'madrugador', name: 'Peixe madrugador', about: 'Mergulhou antes das 7h', test: (s, c) => c.hour >= 4 && c.hour < 7 },
   { id: 'lanterna', name: 'Peixe-lanterna', about: 'Mergulhou depois da meia-noite', test: (s, c) => c.hour >= 0 && c.hour < 4 },
-  { id: 'explorador', name: 'Explorador', about: 'Completou uma zona inteira', test: (s) => zonesDone(s) >= 1 },
-  { id: 'kraken', name: 'Kraken', about: 'Completou as seis zonas', test: (s) => zonesDone(s) >= CURRICULUM.length },
+  { id: 'explorador', name: 'Explorador', about: 'Completou uma zona inteira', test: (s) => TRACKS.some((t) => zonesDone(s, t.zones) >= 1) },
+  { id: 'kraken', name: 'Kraken', about: 'Completou as seis zonas de Criatividade', test: (s) => zonesDone(s, CURRICULUM) >= CURRICULUM.length },
+  { id: 'negociante', name: 'Tino comercial', about: 'Completou uma zona de Negócios', test: (s) => zonesDone(s, trackZones('negocios')) >= 1 },
+  { id: 'comediante', name: 'Microfone aberto', about: 'Completou uma zona de Piadas', test: (s) => zonesDone(s, trackZones('piadas')) >= 1 },
+  { id: 'colecionador', name: 'Ladrão de ideias honesto', about: 'Completou uma zona do Ateliê', test: (s) => zonesDone(s, trackZones('artista')) >= 1 },
+  { id: 'leitor', name: 'Rato de naufrágio', about: 'Leu um ebook até o fim', test: (s) => s.counters.books >= 1 },
+  { id: 'voz', name: 'Voz de veludo', about: 'Fez uma ligação perfeita no simulador', test: (s) => s.counters.calls >= 1 },
+  { id: 'campo', name: 'Pé na areia', about: 'Cumpriu 5 missões na vida real', test: (s) => s.counters.missions >= 5 },
 ];

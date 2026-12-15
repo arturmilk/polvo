@@ -65,7 +65,7 @@ múmia|óculos|ovo|pêndulo|piscina|ponte|porão|poste|prancha|rosquinha|sótão
 const CHARACTERS = list(`
 uma vovó hacker|um vendedor de pamonha que sabe demais|um astronauta com medo de altura|um palhaço aposentado|
 um porteiro que escreve romances escondido|uma criança que vende segredos|um detetive alérgico a mistérios|
-um fantasma sem ter quem assombrar|uma influenciadora sem celular|um padre que virou youtuber|um cachorro que foi prefeito|
+um fantasma que não tem quem assombrar|uma influenciadora sem celular|um padre que virou youtuber|um cachorro que foi prefeito|
 uma cozinheira que não sente gosto|um entregador que nunca erra o endereço|um vilão em home office|um robô que faz terapia|
 um cobrador de ônibus filósofo|uma sereia com medo de água|um ladrão que devolve o que rouba|um mágico que perdeu a fé|
 uma instrutora de autoescola que não dirige|um síndico imortal|uma noiva que coleciona fugas|um carteiro que lê as cartas|
@@ -88,14 +88,14 @@ numa barraca de pastel na Antártida|no banco de trás de um Fusca|numa festa ju
 const WANTS = list(`
 pedir desculpa antes do sol nascer|vender algo que não existe|desfazer um mal-entendido de 20 anos|
 esconder um segredo de um detector de mentiras|recuperar a única foto de alguém|cumprir uma promessa feita aos 7 anos|
-ser demitido sem pedir demissão|fingir que sabe cozinhar por um jantar inteiro|devolver um bebê dragão|
+perder o emprego sem pedir demissão|fingir que sabe cozinhar por um jantar inteiro|devolver um bebê dragão|
 ganhar um concurso de silêncio|encontrar o dono de uma dentadura|provar que já morreu uma vez|
 impedir o próprio aniversário|aprender a assobiar até sexta|entregar uma carta para si mesmo|
 convencer a cidade de que o relógio está certo|achar o fim da fila|casar a avó|
 esquecer uma música grudada na cabeça|levar um sofá até o outro lado da cidade sem dinheiro|
 descobrir quem come o lanche da geladeira|voltar para casa sem usar o celular|adotar uma sombra|
 salvar a última locadora|fazer um vulcão parar de reclamar|não rir durante 24 horas|
-sumir com um presente antes que abram|tirar 10 numa prova que ele mesmo escreveu|
+sumir com um presente antes que abram|tirar 10 numa prova que escreveu errada de propósito|
 conseguir um atestado para a vida|reunir a banda de garagem de 1998
 `);
 
@@ -393,3 +393,78 @@ E se um animal usasse?|Que ideia daria vergonha de falar em voz alta? Escreva.|
 Pense em quem odiaria isso.|E se precisasse fazer barulho?|Como seria em 1920?|
 Tire a parte principal. O que sobra?|Pense em um velório, um casamento e uma feira.
 `);
+
+// ---- comedy practice ----
+
+export const SITUATIONS = list(`
+Primeiro dia num emprego novo|Consulta no dentista|Jantar na casa dos sogros|Fila do banco|Reunião de condomínio|
+Entrevista de emprego|Aniversário surpresa|Academia em janeiro|Doze horas de ônibus|Aula de autoescola|
+Casamento de quem terminou com você|Primeiro encontro|Mudança de apartamento|Churrasco de domingo|Ligação de telemarketing|
+Amigo secreto da firma|Provador de loja|Elevador lotado|Vizinho fazendo obra|Grupo da família às 6 da manhã
+`);
+
+export const PUNS = list('banco|manga|pena|vela|rede|letra|canal|planta|chave|ponto|cabo|bateria|carta|gato|macaco|mola|pilha|coroa|folha|nota');
+
+export const VAGUE = list(`
+um carro velho|uma festa ruim|um chefe chato|um apartamento pequeno|um dia quente|um cachorro feio|uma comida estranha|
+um vizinho barulhento|um celular antigo|uma viagem longa|um presente ruim|uma roupa esquisita|um hotel barato|um amigo pão-duro
+`);
+
+export const TAG_BASES = list(`
+Meu celular é tão velho que só manda mensagem por pombo.|Fiz academia por um dia. Ainda estou me recuperando.|
+Meu chefe pediu para eu pensar fora da caixa. Agora trabalho na calçada.|
+O Wi-Fi lá de casa é tão lento que a novela chega no mês seguinte.|
+Minha dieta durou até o primeiro aniversário da família.|Comecei a guardar dinheiro. Já achei onde guardar.
+`);
+
+export const MOMENTS = list(`
+esperando o ônibus|na fila do mercado|numa reunião por vídeo|no elevador com um estranho|fingindo que entendeu|
+saindo de uma festa|procurando vaga para estacionar|mostrando fotos no celular|recebendo um presente|pedindo comida
+`);
+
+// ---- creative theft practice ----
+
+export const ART_WORLDS = list(`
+uma novela mexicana|um filme de faroeste|um manual de instruções|um programa de culinária|uma fábula|
+um podcast de crimes|um jogo de videogame|um documentário sobre bichos|uma propaganda dos anos 90|um diário de bordo|
+uma música de forró|um boletim do tempo
+`);
+
+/** Original texts for blackout poetry. */
+export const PASSAGES = [
+  'Prefeitura informa: a praça central passará por reforma durante três semanas. Os bancos serão pintados, as árvores podadas e o coreto voltará a tocar música aos domingos. Moradores pedem paciência, sombra e um lugar para sentar.',
+  'Previsão do tempo: a semana começa nublada e termina com um sol tímido. Há chance de chuva à tarde, principalmente para quem lavar roupa. Ventos fracos carregam papéis, cheiro de café e uma saudade que ninguém pediu.',
+  'Classificados: vende-se bicicleta azul, pouco usada, com cesta e campainha. Subiu ladeiras, levou pão, esperou na porta da escola. A dona aceita troca por um violão ou por uma tarde inteira sem nenhum compromisso.',
+  'Esportes: o time da rua de baixo perdeu por um gol no último minuto. A torcida, formada por duas avós e um cachorro, saiu do campo prometendo voltar. O técnico culpou o vento e o goleiro culpou o almoço.',
+  'Ciência: pesquisadores observam que os gatos dormem quase o dia inteiro e mesmo assim parecem cansados. Especialistas suspeitam que sonhar com caixas vazias consome muita energia, sobretudo nas manhãs frias de domingo.',
+  'Cultura: a biblioteca do bairro abre um novo salão de leitura no sábado. Haverá poltronas macias, silêncio de verdade e uma estante com livros que ninguém devolveu. A entrada é livre e o café é por conta da casa.',
+];
+
+/** Bloated sentences to trim down. */
+export const BLOATED = [
+  'Então, olha só, eu queria muito contar que ontem, mais ou menos por volta das oito horas da noite, eu basicamente entrei numa academia pela primeira vez na minha vida inteira e, sinceramente falando, saí de lá pela última vez também.',
+  'O meu avô, que é um senhor já bastante idoso e muito querido por absolutamente todos, comprou um celular novo, super moderno, e agora, acredite se quiser, ele usa o aparelho única e exclusivamente para segurar a porta da cozinha.',
+  'Então assim, a minha vizinha tem um papagaio que fala muito, mas muito mesmo, e outro dia, do nada, ele começou a repetir em voz bem alta, para o prédio inteiro ouvir, a senha do banco dela, que por acaso é o nome do ex.',
+  'Basicamente, o que aconteceu de verdade foi que eu resolvi fazer uma dieta muito rigorosa na segunda-feira de manhã bem cedinho, e na própria segunda, antes mesmo do almoço chegar, eu já estava negociando com um pastel.',
+];
+
+/** Wishes a customer might have, to list what stands in the way. */
+export const WISHES = list(`
+voltar a se exercitar|abrir uma loja pequena|aprender a cozinhar|organizar as contas da casa|
+vender o primeiro quadro|adestrar um cachorro|falar inglês numa entrevista|arrumar o guarda-roupa|
+dormir a noite toda|começar um canal de vídeos|guardar dinheiro para viajar|aprender a tocar violão
+`);
+
+/** Stage personas for comedy practice. */
+export const TRAITS = list(`
+azar crônico|mão de vaca|faz planilha para tudo|drama em tudo|sinceridade demais|
+competição até no bingo|otimismo sem base|desconfiança de tudo|preguiça profissional|educação exagerada
+`);
+
+/** Ads stuffed with filler, to be cut down. */
+export const ADS = [
+  'Nós somos uma empresa inovadora, moderna e totalmente comprometida com a excelência, oferecendo soluções completas e diferenciadas de limpeza para o seu lar, com qualidade, agilidade, preço justo e muito amor em tudo que fazemos todos os dias.',
+  'Venha conhecer agora mesmo o nosso incrível e maravilhoso curso de culinária, desenvolvido especialmente para você que sempre sonhou em aprender a cozinhar pratos deliciosos de um jeito muito fácil, prático, rápido e extremamente divertido.',
+  'Atenção pessoal do bairro: a sua barbearia favorita e de total confiança agora está com uma super novidade imperdível e exclusiva, que é a marcação de horários pelo celular para você nunca mais precisar ficar esperando na fila.',
+  'Somos especialistas altamente qualificados e experientes em manutenção de computadores de todas as marcas e modelos, e resolvemos qualquer tipo de problema com rapidez, segurança, garantia total e o melhor atendimento da região inteira.',
+];

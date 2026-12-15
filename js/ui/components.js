@@ -2,6 +2,7 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { toast } from './overlay.js';
 import { mascot } from './mascot.js';
+import { inline } from '../core/markdown.js';
 
 // pointerdown would move focus off the input and drop the phone keyboard.
 const keepKeyboard = (event) => event.preventDefault();
@@ -82,3 +83,9 @@ export const segmented = (options, selected, onPick, label) =>
       h('button', { type: 'button', 'aria-pressed': String(value === selected), onclick: () => onPick(value) }, text),
     ),
   );
+
+/** Parsed inline segments (see core/markdown.js) as text and elements, never as markup. */
+export const segments = (parts) => parts.map((part) => (part.t === 'text' ? part.v : h(part.t === 'b' ? 'strong' : 'em', null, part.v)));
+
+/** **bold** and *italic* from content files, as elements. */
+export const rich = (text) => segments(inline(text));

@@ -2,6 +2,7 @@
 import { h, fill } from '../ui/dom.js';
 import { mascot } from '../ui/mascot.js';
 import { bar } from '../ui/components.js';
+import { trackForInterest, firstLesson } from '../data/curriculum.js';
 
 export function onboardingScreen(ctx) {
   const answers = { name: '', interest: 'tudo', goal: 60 };
@@ -19,9 +20,10 @@ export function onboardingScreen(ctx) {
 
   function start() {
     const state = ctx.store.get();
-    ctx.store.set({ ...state, profile: { ...state.profile, ...answers, onboarded: true } });
+    const track = trackForInterest(answers.interest);
+    ctx.store.set({ ...state, profile: { ...state.profile, ...answers, onboarded: true, track } });
     ctx.router.go('#/', { replace: true });
-    ctx.router.go('#/licao/1-1');
+    ctx.router.go(`#/licao/${firstLesson(track).id}`);
   }
 
   const SCREENS = [
@@ -41,7 +43,8 @@ export function onboardingScreen(ctx) {
         h('div', { class: 'options' },
           choice('Histórias', 'premissas, personagens, viradas', () => { answers.interest = 'historias'; next(); }),
           choice('Piadas', 'quebra de expectativa, exagero', () => { answers.interest = 'piadas'; next(); }),
-          choice('Negócios', 'problemas, soluções, testes', () => { answers.interest = 'negocios'; next(); }),
+          choice('Negócios', 'achar oportunidade, vender, prospectar', () => { answers.interest = 'negocios'; next(); }),
+          choice('Arte e projetos', 'roubar ideias com critério e mostrar o trabalho', () => { answers.interest = 'artista'; next(); }),
           choice('Um pouco de tudo', null, () => { answers.interest = 'tudo'; next(); }))),
     ],
     () => [

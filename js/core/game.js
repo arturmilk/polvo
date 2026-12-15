@@ -9,12 +9,15 @@ const ACHIEVEMENT_PEARLS = 15;
 const SESSION_PEARLS = { daily: 10, abyss: 4, tool: 2 };
 const MAX_SESSIONS = 600;
 const MAX_LOOSE_IDEAS = 4000;
+const MAX_MISSIONS = 10;
+export const MISSION_XP = 25;
+const MISSION_PEARLS = 3;
 
 export function createState(now = new Date()) {
   return {
     v: 1,
     createdAt: now.toISOString(),
-    profile: { name: '', interest: 'tudo', goal: 60, onboarded: false },
+    profile: { name: '', interest: 'tudo', goal: 60, onboarded: false, track: 'criatividade' },
     settings: { sound: true, haptics: true, chaos: true },
     xp: 0,
     pearls: 0,
@@ -27,9 +30,11 @@ export function createState(now = new Date()) {
     sessions: [],
     achievements: {},
     shop: { owned: ['nenhum'], wearing: 'nenhum' },
-    counters: { captures: 0, bottles: 0, marriages: 0, chaos: 0, hatsFull: 0, dailies: 0 },
+    counters: { captures: 0, bottles: 0, marriages: 0, chaos: 0, hatsFull: 0, dailies: 0, calls: 0, missions: 0, books: 0 },
     records: { depth: 0, ideas: 0 },
     daily: { day: null, done: false },
+    missions: [],
+    reading: {},
     seq: 0,
   };
 }
@@ -101,6 +106,7 @@ export function finishSession(state, result, now = new Date()) {
   if (result.hatsFull) next.counters.hatsFull += 1;
   if (result.marriage) next.counters.marriages += 1;
   if (result.bottle) next.counters.bottles += 1;
+  if (result.perfectCall) next.counters.calls += 1;
   if (result.kind === 'daily') {
     next.daily = { day: today, done: true };
     next.counters.dailies += 1;
@@ -209,4 +215,48 @@ export function restoreIdea(state, idea, index) {
   const ideas = [...state.ideas];
   ideas.splice(index, 0, idea);
   return { ...state, ideas };
+}
+
+/** Real-world tasks taken in lessons. They wait on the home screen; doing one pays XP. */
+export function addMission(state, { text, source = '' }, now = new Date()) {
+  if (state.missions.some((m) => m.text === text)) return { state, added: false };
+  const next = structuredClone(state);
+  next.seq += 1;
+  next.missions = [{ id: `m${next.seq}`, text, source, takenAt: now.toISOString() }, ...next.missions].slice(0, MAX_MISSIONS);
+  return { state: next, added: true };
+}
+
+/** Pays XP and counts for the day, but the streak still belongs to training in the app. */
+export function completeMission(state, id, now = new Date()) {
+  if (!state.missions.some((m) => m.id === id)) return { state, xp: 0, achievements: [], goalReached: false };
+  const next = structuredClone(state);
+  const today = dayKey(now);
+  next.missions = next.missions.filter((m) => m.id !== id);
+  next.xp += MISSION_XP;
+  next.pearls += MISSION_PEARLS;
+  next.counters.missions += 1;
+  const day = (next.days[today] = { ...emptyDay(), ...next.days[today] });
+  day.xp += MISSION_XP;
+  const goalReached = !day.goalReached && day.xp >= next.profile.goal;
+  if (goalReached) day.goalReached = true;
+  return { state: next, xp: MISSION_XP, achievements: unlock(next, now), goalReached };
+}
+
+export function dropMission(state, id) {
+  return { ...state, missions: state.missions.filter((m) => m.id !== id) };
+}
+
+/** Where the person stopped in a book (the page, 0 for the opening), so it opens there next time. */
+export function rememberPlace(state, bookId, at) {
+  const before = state.reading[bookId];
+  if (before?.at === at) return state;
+  return { ...state, reading: { ...state.reading, [bookId]: { ...before, at } } };
+}
+
+export function markRead(state, bookId, now = new Date()) {
+  if (state.reading[bookId]?.done) return { state, achievements: [] };
+  const next = structuredClone(state);
+  next.reading[bookId] = { ...next.reading[bookId], done: true, day: dayKey(now) };
+  next.counters.books += 1;
+  return { state: next, achievements: unlock(next, now) };
 }

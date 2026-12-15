@@ -4,7 +4,7 @@ import { screenHeader, segmented } from '../ui/components.js';
 import { confirmSheet, toast } from '../ui/overlay.js';
 
 export const GOALS = [['30', 'Marolinha, 30'], ['60', 'Correnteza, 60'], ['120', 'Maré alta, 120'], ['200', 'Tsunami, 200']];
-export const INTERESTS = [['historias', 'Histórias'], ['piadas', 'Piadas'], ['negocios', 'Negócios'], ['tudo', 'De tudo']];
+export const INTERESTS = [['historias', 'Histórias'], ['piadas', 'Piadas'], ['negocios', 'Negócios'], ['artista', 'Ateliê'], ['tudo', 'De tudo']];
 
 // A recurring Google Calendar event: a reminder that works without a server or notifications.
 const reminderUrl = () => {
@@ -88,10 +88,13 @@ export function settingsScreen(ctx) {
           danger: true,
           onYes: () => {
             ctx.store.reset();
+            localStorage.removeItem('polvo:resume');
+            localStorage.removeItem('polvo:draft');
             ctx.router.go('#/boas-vindas', { replace: true });
           },
         }) }, 'Apagar tudo')),
       h('p', { class: 'muted small' }, 'Inspirado em Edward de Bono (Seis Chapéus e provocação PO), em J. P. Guilford (usos alternativos), no SCAMPER de Bob Eberle e na espinha da história de Kenn Adams.'),
+      h('p', { class: 'muted small' }, 'As trilhas de Negócios e do Ateliê, e os guias da Biblioteca, são material de estudo não oficial, escrito com palavras e exemplos próprios a partir das ideias públicas de Alex Hormozi e do livro Roube como um artista, de Austin Kleon. Sem vínculo com os autores nem com as editoras: para o conteúdo completo, leia os originais.'),
     );
   }
 

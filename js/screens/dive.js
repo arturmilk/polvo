@@ -1,19 +1,34 @@
 // The dive: runs a lesson, the daily challenge, the abyss or a workshop session, step by step.
+// Idea exercises live here; the others are in ./exercises/ and receive `api`.
 import { h, fill } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { mascot } from '../ui/mascot.js';
 import { composer, shake, bar } from '../ui/components.js';
-import { confirmSheet, toast } from '../ui/overlay.js';
+import { confirmSheet, openSheet, toast } from '../ui/overlay.js';
 import { sound, buzz, bubbles } from '../ui/fx.js';
-import { buildStep, TECHNIQUE_NAMES } from '../data/curriculum.js';
+import { buildStep, stepMinutes, TECHNIQUE_NAMES } from '../data/curriculum.js';
 import { HATS, CHAOS, HINTS } from '../data/banks.js';
 import { checkIdea, isCommon, wordCount } from '../core/text.js';
-import { scoreIdea, zoneFor, metersFor, starsFor, ZONES } from '../core/scoring.js';
-import { finishSession, addDrafts } from '../core/game.js';
+import { scoreIdea, zoneFor, metersFor, ZONES } from '../core/scoring.js';
+import { lessonStars } from '../core/play.js';
+import { resumeRecord, parseResume, fitsLesson } from '../core/resume.js';
+import { finishSession, addDrafts, addMission } from '../core/game.js';
 import { dayKey } from '../core/dates.js';
-import { pick } from '../core/rng.js';
+import { pick, seeded } from '../core/rng.js';
+import { learnStep, sortStep, matchStep, orderStep, fillStep } from './exercises/quizzes.js';
+import { rateStep, rewriteStep, blackoutStep, sketchStep } from './exercises/makers.js';
+import { talkStep, chooseStep, missionStep } from './exercises/actions.js';
 
 export const DRAFT_KEY = 'polvo:draft';
+export const RESUME_KEY = 'polvo:resume';
+
+/** Exercises where ideas are typed in volume: only these count for the lesson's stars. */
+const IDEATION = ['list', 'flip', 'fields', 'hats'];
+
+/** The lesson that was left in the middle, if any. */
+export function readResume() {
+  return parseResume(localStorage.getItem(RESUME_KEY));
+}
 
 const PROBLEMS = {
   curta: 'Escreva só um pouquinho mais.',
@@ -22,8 +37,18 @@ const PROBLEMS = {
 };
 
 export function diveScreen(ctx, dive, { kind }) {
-  const steps = dive.steps.map((s) => buildStep(s, Math.random));
-  const run = { ideas: [], quizXp: 0, hats: new Set(), current: null, finished: false };
+  const saved = kind === 'lesson' ? readResume() : null;
+  let pending = saved?.lessonId === dive.id ? saved : null;
+  let seed;
+  let steps;
+  const build = (next) => {
+    seed = next ?? Math.floor(Math.random() * 2 ** 31);
+    const rng = seeded(seed); // the same seed rebuilds the same lesson, so it can be resumed
+    steps = dive.steps.map((s) => buildStep(s, rng));
+  };
+  build(pending?.seed);
+  const run = { ideas: [], quizXp: 0, right: 0, total: 0, hats: new Set(), current: null, finished: false, perfectCall: false };
+  let stepStart = { quizXp: 0, right: 0, total: 0 };
   let index = -1;
   let timer = null;
 
@@ -53,34 +78,74 @@ export function diveScreen(ctx, dive, { kind }) {
   }
 
   function saveDraft() {
+    if (kind === 'lesson') return saveResume();
     const ideas = run.ideas.map(({ text, type, label }) => ({ text, type, label }));
     if (ideas.length) localStorage.setItem(DRAFT_KEY, JSON.stringify({ ideas }));
     else localStorage.removeItem(DRAFT_KEY);
   }
 
+  /** Lessons are long, so the place is kept at every step. Scores are those from the start of the step. */
+  function saveResume() {
+    if (index < 0 || (index === 0 && !run.ideas.length)) return;
+    const other = readResume();
+    if (other && other.lessonId !== dive.id && other.ideas.length) ctx.store.set(addDrafts(ctx.store.get(), other.ideas));
+    localStorage.setItem(RESUME_KEY, JSON.stringify(resumeRecord({
+      lessonId: dive.id, title: dive.title, seed, index, stepCount: steps.length, start: stepStart,
+      ideas: run.ideas, hats: [...run.hats], perfectCall: run.perfectCall,
+    })));
+  }
+
+  const bankIdeas = (ideas) => {
+    if (!ideas.length) return;
+    ctx.store.set(addDrafts(ctx.store.get(), ideas));
+    toast(ideas.length === 1 ? 'Ideia guardada no banco' : `${ideas.length} ideias guardadas no banco`);
+  };
+
+  function quit(next) {
+    run.finished = true;
+    localStorage.removeItem(DRAFT_KEY);
+    ctx.router.clearGuard();
+    ctx.router.go(next, { replace: true });
+  }
+
   function leave(next = home) {
-    const quit = () => {
-      run.finished = true;
-      localStorage.removeItem(DRAFT_KEY);
-      ctx.router.clearGuard();
-      ctx.router.go(next, { replace: true });
-    };
-    if (!run.ideas.length) return quit();
+    if (kind === 'lesson') return index <= 0 && !run.ideas.length ? quit(next) : pauseSheet(next);
+    if (!run.ideas.length) return quit(next);
     confirmSheet({
       title: 'Sair do mergulho?',
       text: 'Suas ideias vão para o banco, mas este mergulho não vale XP nem ofensiva.',
       yes: 'Sair e guardar as ideias',
       no: 'Continuar mergulhando',
       onYes: () => {
-        ctx.store.set(addDrafts(ctx.store.get(), run.ideas));
-        quit();
-        toast(run.ideas.length === 1 ? 'Ideia guardada no banco' : `${run.ideas.length} ideias guardadas no banco`);
+        quit(next);
+        bankIdeas(run.ideas);
       },
     });
   }
 
+  function pauseSheet(next) {
+    const option = (cls, text, then) => h('button', { type: 'button', class: `btn ${cls}`, onclick: () => sheet.close(then) }, text);
+    const sheet = openSheet(
+      h('div', { class: 'stack' },
+        h('h2', null, 'Parar por agora?'),
+        h('p', null, `Você está no passo ${index + 1} de ${steps.length}. Pausando, a fase espera por você na tela inicial.`),
+        option('', 'Pausar e continuar depois', () => {
+          saveResume();
+          quit(next);
+          toast('Fase pausada. Ela está na tela inicial.');
+        }),
+        option('secondary', run.ideas.length ? 'Sair e guardar só as ideias' : 'Sair sem salvar', () => {
+          localStorage.removeItem(RESUME_KEY);
+          quit(next);
+          bankIdeas(run.ideas);
+        }),
+        option('ghost', 'Continuar mergulhando')),
+      { label: 'Parar por agora?' },
+    );
+  }
+
   ctx.router.setGuard((next) => {
-    if (run.finished || !run.ideas.length) return true;
+    if (run.finished || (!run.ideas.length && !(kind === 'lesson' && index > 0))) return true;
     queueMicrotask(() => leave(next)); // after the router has put the URL back
     return false;
   });
@@ -209,6 +274,8 @@ export function diveScreen(ctx, dive, { kind }) {
       answered = true;
       const right = chosen === step.answer;
       options[step.answer].classList.add('right');
+      run.total += 1;
+      run.right += right ? 1 : 0;
       if (right) {
         run.quizXp += 10;
         sound.right();
@@ -304,12 +371,13 @@ export function diveScreen(ctx, dive, { kind }) {
   }
 
   function flipStep(step) {
+    if (inStep().some((i) => i.flipped)) return flipBack(step);
     listStep(step, { onDone: () => flipBack(step), doneText: 'Virar do avesso' });
   }
 
   function flipBack(step) {
-    const originals = inStep();
-    const flipped = [];
+    const originals = inStep().filter((i) => !i.flipped);
+    const flipped = inStep().filter((i) => i.flipped);
     const need = Math.min(2, originals.length);
     let selected = null;
     const list = h('ol', { class: 'ideas' });
@@ -351,6 +419,7 @@ export function diveScreen(ctx, dive, { kind }) {
         nudge.textContent = error;
         return shake(box.el);
       }
+      idea.flipped = true;
       run.ideas.push(idea);
       flipped.push(idea);
       box.input.value = '';
@@ -409,9 +478,12 @@ export function diveScreen(ctx, dive, { kind }) {
         nudge.textContent = 'Falta preencher um campo.';
         return shake(form);
       }
-      const text = step.labeled
-        ? step.fields.map((f, i) => `${f.label.replace('…', '')} ${values[i].replace(/[.!?]+$/, '')}.`).join(' ')
-        : `${step.title}: ${values.join(', ')}.`;
+      const clean = values.map((v) => v.replace(/[.!?]+$/, ''));
+      const text = step.template
+        ? step.template.replace(/\{(\d)\}/g, (_, i) => clean[i])
+        : step.labeled
+          ? step.fields.map((f, i) => `${f.label.replace('…', '')} ${clean[i]}.`).join(' ')
+          : `${step.title}: ${values.join(', ')}.`;
       const { idea, error } = accept(text, step, inStep());
       if (error) {
         nudge.textContent = error;
@@ -494,7 +566,65 @@ export function diveScreen(ctx, dive, { kind }) {
     }
   }
 
-  const RENDER = { quiz: quizStep, list: listStep, flip: flipStep, fields: fieldsStep, hats: hatsStep };
+  // ---- what the other exercise files can use ----
+
+  const api = {
+    ctx,
+    run,
+    footer,
+    mainButton,
+    accept,
+    saveDraft,
+    advance,
+    show: (content, bottom) => fill(body, h('div', { class: 'step' }, content), bottom),
+    verdict: (good, title, text) => h('div', { class: `verdict ${good ? 'good' : 'bad'}`, role: 'status' }, h('strong', null, title), text && h('p', null, text)),
+    award(xp) {
+      run.quizXp += xp;
+      header();
+    },
+    tally(right, total) {
+      run.right += right;
+      run.total += total;
+    },
+    cheer() {
+      sound.right();
+      buzz(20);
+    },
+    boo() {
+      sound.wrong();
+      buzz([30, 40, 30]);
+    },
+    keep(idea) {
+      run.ideas.push(idea);
+      sound.drop(inStep().length);
+      buzz(10);
+      saveDraft();
+      header();
+    },
+    mission(text) {
+      ctx.store.set(addMission(ctx.store.get(), { text, source: dive.id }).state);
+    },
+  };
+
+  const RENDER = {
+    quiz: quizStep,
+    list: listStep,
+    flip: flipStep,
+    fields: fieldsStep,
+    hats: hatsStep,
+    learn: (s) => learnStep(s, api),
+    sort: (s) => sortStep(s, api),
+    match: (s) => matchStep(s, api),
+    order: (s) => orderStep(s, api),
+    fill: (s) => fillStep(s, api),
+    rate: (s) => rateStep(s, api),
+    rewrite: (s) => rewriteStep(s, api),
+    blackout: (s) => blackoutStep(s, api),
+    sketch: (s) => sketchStep(s, api),
+    talk: (s) => talkStep(s, api),
+    choose: (s) => chooseStep(s, api),
+    mission: (s) => missionStep(s, api),
+  };
 
   function advance() {
     stopTimer();
@@ -503,6 +633,8 @@ export function diveScreen(ctx, dive, { kind }) {
     root.dataset.zone = 'superficie';
     delete root.dataset.hat;
     if (index >= steps.length) return finish();
+    stepStart = { quizXp: run.quizXp, right: run.right, total: run.total };
+    if (kind === 'lesson') saveResume();
     header();
     RENDER[steps[index].kind](steps[index]);
   }
@@ -510,16 +642,18 @@ export function diveScreen(ctx, dive, { kind }) {
   function finish() {
     run.finished = true;
     localStorage.removeItem(DRAFT_KEY);
+    if (kind === 'lesson' && readResume()?.lessonId === dive.id) localStorage.removeItem(RESUME_KEY);
 
     let min = 0;
     let goal = 0;
     let longest = 0;
     steps.forEach((s, i) => {
-      if (s.kind === 'quiz') return;
+      longest = Math.max(longest, run.ideas.filter((x) => x.step === i).length);
+      if (!IDEATION.includes(s.kind)) return;
       min += s.kind === 'hats' ? s.hats.length * s.perHat : s.min;
       goal += s.kind === 'hats' ? s.hats.length * 2 : s.goal;
-      longest = Math.max(longest, run.ideas.filter((x) => x.step === i).length);
     });
+    const count = run.ideas.filter((x) => IDEATION.includes(steps[x.step]?.kind)).length;
 
     const state = ctx.store.get();
     const replayedDaily = kind === 'daily' && state.daily.done && state.daily.day === dayKey();
@@ -528,15 +662,16 @@ export function diveScreen(ctx, dive, { kind }) {
       kind,
       lessonId: kind === 'lesson' ? dive.id : null,
       technique: dive.technique,
-      ideas: run.ideas.map(({ text, xp, words, type, label }) => ({ text, xp, words, type, label })),
+      ideas: run.ideas.map(({ text, xp, words, type, label, fav }) => ({ text, xp, words, type, label, fav })),
       meters: metersFor(longest),
       longestDive: longest,
-      stars: Math.max(1, starsFor({ count: run.ideas.length, min, goal: goal || 1 })),
+      stars: lessonStars({ count, min, goal, right: run.right, total: run.total }),
       checked: run.ideas.filter((i) => i.common !== null).length,
       original: run.ideas.filter((i) => i.common === false).length,
       bonusXp: run.quizXp + bonus,
       chaos: run.ideas.some((i) => i.chaos && i.rule === true),
       hatsFull: run.hats.size === HATS.length,
+      perfectCall: run.perfectCall,
     };
     const outcome = finishSession(state, result, new Date());
     ctx.store.set(outcome.state);
@@ -555,7 +690,16 @@ export function diveScreen(ctx, dive, { kind }) {
     ctx.router.go('#/resultado', { replace: true });
   }
 
-  function intro() {
+  function restore(from) {
+    pending = null;
+    run.ideas = from.ideas;
+    Object.assign(run, { quizXp: from.quizXp, right: from.right, total: from.total, perfectCall: from.perfectCall });
+    run.hats = new Set(from.hats);
+    index = from.index - 1;
+    advance();
+  }
+
+  function opening(...content) {
     header();
     const technique = TECHNIQUE_NAMES[dive.technique];
     fill(
@@ -565,14 +709,47 @@ export function diveScreen(ctx, dive, { kind }) {
         { class: 'step intro' },
         mascot({ mood: 'think', size: 150, hat: ctx.store.get().shop.wearing }),
         h('h1', null, dive.title),
-        technique !== dive.title && h('p', { class: 'intro-technique' }, `Técnica: ${technique.toLowerCase()}`),
-        h('p', { class: 'intro-tip' }, dive.tip),
+        technique !== dive.title && h('p', { class: 'intro-technique' }, `Técnica: ${technique}`),
+        content[0],
       ),
-      footer(mainButton('Mergulhar', advance)),
+      footer(content.slice(1)),
     );
   }
 
-  if (dive.skipIntro) queueMicrotask(advance);
+  function intro() {
+    const minutes = Math.max(1, Math.round(steps.reduce((n, s) => n + stepMinutes(s), 0)));
+    opening(
+      [h('p', { class: 'intro-tip' }, dive.tip), steps.length > 1 && h('p', { class: 'intro-length' }, `${steps.length} passos, uns ${minutes} minutos`)],
+      mainButton('Mergulhar', advance),
+    );
+  }
+
+  function resumeIntro(from) {
+    opening(
+      h('p', { class: 'intro-tip' }, `Você parou no passo ${from.index + 1} de ${from.stepCount}.`),
+      mainButton('Continuar de onde parei', () => restore(from)),
+      mainButton('Começar do zero', () => {
+        pending = null;
+        localStorage.removeItem(RESUME_KEY);
+        bankIdeas(from.ideas);
+        build();
+        advance();
+      }, { class: 'btn secondary' }),
+    );
+  }
+
+  // A lesson changed by an app update cannot be resumed: keep its ideas and start over.
+  if (pending && !fitsLesson(pending, steps.length)) {
+    localStorage.removeItem(RESUME_KEY);
+    bankIdeas(pending.ideas);
+    pending = null;
+  }
+
+  const goStraightOn = ctx.resumeNow === dive.id;
+  ctx.resumeNow = null;
+  if (pending && goStraightOn) queueMicrotask(() => restore(pending));
+  else if (pending) resumeIntro(pending);
+  else if (dive.skipIntro) queueMicrotask(advance);
   else intro();
 
   return { el: root, cleanup: stopTimer };

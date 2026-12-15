@@ -42,7 +42,7 @@ export function resultsScreen(ctx) {
   const breakdown = [
     ideas.length && `${ideas.length} ${ideas.length === 1 ? 'ideia' : 'ideias'}`,
     result.meters > 0 && `chegou em ${deepest.name}`,
-    data.quizXp > 0 && `+${data.quizXp} do quiz`,
+    data.quizXp > 0 && `+${data.quizXp} dos exercícios`,
     data.bonus > 0 && `+${data.bonus} do desafio`,
   ].filter(Boolean);
 
@@ -78,7 +78,7 @@ export function resultsScreen(ctx) {
     h('h2', null, 'Guarde as que valem ouro'),
     h('ul', null, ideas.map((idea) => {
       const star = h('button', {
-        type: 'button', class: 'keep', 'aria-pressed': 'false',
+        type: 'button', class: 'keep', 'aria-pressed': String(Boolean(idea.fav)),
         onclick: () => {
           const { state: next, achievements } = toggleFavorite(ctx.store.get(), idea.id);
           ctx.store.set(next);

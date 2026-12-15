@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createState, finishSession, openChest, buy, addIdea, addDrafts, toggleFavorite } from '../js/core/game.js';
+import { createState, finishSession, openChest, buy, addIdea, addDrafts, toggleFavorite, addMission, completeMission, dropMission, markRead, rememberPlace } from '../js/core/game.js';
 import { createStore, KEY } from '../js/core/store.js';
 
 const at = (day, hour = 12) => new Date(2026, 4, day, hour);
@@ -160,6 +160,8 @@ test('an older save gets the new fields filled in', () => {
   assert.equal(state.profile.name, 'Ana');
   assert.equal(state.settings.sound, true);
   assert.deepEqual(state.ideas, []);
+  assert.equal(state.profile.track, 'criatividade');
+  assert.deepEqual(state.reading, {});
 });
 
 test('ideas from an unfinished dive reach the bank as drafts, without XP or streak', () => {
@@ -176,4 +178,70 @@ test('ideas from an unfinished dive reach the bank as drafts, without XP or stre
 test('ideas saved from the workshop arrive already kept', () => {
   const { state } = finishSession(createState(at(1)), result(1, { kind: 'tool', lessonId: null, ideas: [{ text: 'bar mudo', xp: 10, words: 2, type: 'negocio', fav: true }] }), at(1));
   assert.equal(state.ideas[0].fav, true);
+});
+
+test('a mission taken in a lesson pays when done, and only once', () => {
+  const taken = addMission(createState(at(1)), { text: 'Pergunte a três pessoas o que mais as irrita', source: 'n1-2' }, at(1)).state;
+  assert.equal(taken.missions.length, 1);
+  const done = completeMission(taken, taken.missions[0].id, at(2));
+  assert.equal(done.xp, 25);
+  assert.equal(done.state.xp, 25);
+  assert.equal(done.state.days['2026-05-02'].xp, 25);
+  assert.equal(done.state.missions.length, 0);
+  assert.equal(done.state.counters.missions, 1);
+  assert.equal(done.state.streak.count, 0);
+  assert.equal(completeMission(done.state, taken.missions[0].id, at(2)).xp, 0);
+});
+
+test('the same mission is not taken twice, and only ten wait at once', () => {
+  let state = createState(at(1));
+  state = addMission(state, { text: 'Escreva três piadas', source: 'c1-1' }, at(1)).state;
+  assert.equal(addMission(state, { text: 'Escreva três piadas', source: 'c1-1' }, at(1)).added, false);
+  for (let i = 0; i < 12; i += 1) state = addMission(state, { text: `Missão número ${i}`, source: 'x' }, at(1)).state;
+  assert.equal(state.missions.length, 10);
+  assert.equal(state.missions[0].text, 'Missão número 11');
+});
+
+test('a mission can be dropped without paying', () => {
+  const taken = addMission(createState(at(1)), { text: 'Ligue para um cliente', source: 'n4-1' }, at(1)).state;
+  const dropped = dropMission(taken, taken.missions[0].id);
+  assert.equal(dropped.missions.length, 0);
+  assert.equal(dropped.xp, 0);
+});
+
+test('reading a book to the end counts once', () => {
+  const first = markRead(createState(at(1)), 'roube', at(1));
+  assert.ok(first.achievements.includes('leitor'));
+  assert.equal(first.state.reading.roube.done, true);
+  assert.equal(markRead(first.state, 'roube', at(1)).state.counters.books, 1);
+});
+
+test('the place in a book is remembered, and finishing keeps counting once', () => {
+  const state = createState(at(1));
+  assert.equal(state.profile.track, 'criatividade');
+  const mid = rememberPlace(state, 'roube', 4);
+  assert.equal(mid.reading.roube.at, 4);
+  assert.equal(rememberPlace(mid, 'roube', 4), mid, 'same place: nothing to save');
+  assert.equal(state.reading.roube, undefined, 'the input is not changed');
+  const done = markRead(mid, 'roube', at(1));
+  assert.equal(done.state.reading.roube.done, true);
+  assert.equal(done.state.reading.roube.at, 4);
+  assert.equal(done.state.counters.books, 1);
+});
+
+test('a flawless phone call unlocks its badge', () => {
+  const { rewards } = finishSession(createState(at(1)), result(0, { perfectCall: true }), at(1));
+  assert.ok(rewards.achievements.includes('voz'));
+});
+
+test('five missions done unlock their badge', () => {
+  let state = createState(at(1));
+  let unlocked = [];
+  for (let i = 0; i < 5; i += 1) {
+    state = addMission(state, { text: `Missão ${i} de verdade`, source: 'x' }, at(1)).state;
+    const done = completeMission(state, state.missions[0].id, at(1));
+    state = done.state;
+    unlocked = unlocked.concat(done.achievements);
+  }
+  assert.ok(unlocked.includes('campo'));
 });
